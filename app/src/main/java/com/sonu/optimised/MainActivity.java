@@ -29,7 +29,8 @@ public class MainActivity extends Activity {
     private static final int BG=Color.rgb(5,8,7), PANEL=Color.rgb(17,25,21),
         GREEN=Color.rgb(0,255,112), MUTED=Color.rgb(174,190,180);
     private LinearLayout root;
-    private TextView device, ram, battery, storage, profile;
+    private TextView device, ram, battery, storage, profile, health;
+    private int lastTempWarning=0;
     private String selected="BALANCED";
 
     @Override public void onCreate(Bundle b) {
@@ -96,6 +97,7 @@ public class MainActivity extends Activity {
         ram=txt("RAM: --",12,MUTED,false); stats.addView(ram);
         battery=txt("Battery: --",12,MUTED,false); stats.addView(battery);
         storage=txt("Storage: --",12,MUTED,false); stats.addView(storage);
+        health=txt("Device health: checking…",12,MUTED,false); stats.addView(health);
         heading("GAME OPTIMISATION");
         profile=txt("ACTIVE PROFILE: "+selected,13,Color.WHITE,true); root.addView(profile);
         card("Free Fire NORMAL","Graphics setup guidance and launch shortcut.","OPEN NORMAL FF",()->launchGame("com.dts.freefireth"));
@@ -130,9 +132,11 @@ public class MainActivity extends Activity {
             int tp=b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,-1);
             String s="Battery: "+(lv<0?"N/A":(lv*100/Math.max(sc,1))+"%");
             if(tp>=0)s+=String.format(Locale.US,"  •  %.1f°C",tp/10f); battery.setText(s);
+            if(tp>=0){ float temp=tp/10f; if(temp>=45f){health.setText("THERMAL WARNING: "+String.format(Locale.US,"%.1f°C",temp)+" • Stop gaming and cool the phone.");health.setTextColor(Color.rgb(255,105,85));if(lastTempWarning<45){lastTempWarning=45;note("Phone is overheating","Battery temperature is "+String.format(Locale.US,"%.1f°C",temp)+". Stop gaming and let the phone cool naturally. Do not put it in a fridge.");}} else if(temp>=42f){health.setText("Temperature high: "+String.format(Locale.US,"%.1f°C",temp)+" • Consider a break.");health.setTextColor(Color.rgb(255,190,75));if(lastTempWarning<42){lastTempWarning=42;note("Temperature guard","Battery temperature is "+String.format(Locale.US,"%.1f°C",temp)+". A short break can help reduce heat-related throttling.");}} else {lastTempWarning=0;health.setText("Device health: temperature normal • "+String.format(Locale.US,"%.1f°C",temp));health.setTextColor(MUTED);}}
         }
         StatFs fs=new StatFs(Environment.getDataDirectory().getPath());
         storage.setText("Storage: "+(fs.getAvailableBytes()/1073741824)+" GB free / "+(fs.getTotalBytes()/1073741824)+" GB total");
+        if(mi.lowMemory){health.setText("LOW MEMORY: Android reports memory pressure. Close unused apps before gaming.");health.setTextColor(Color.rgb(255,190,75));}
     }
     private void profiles() {
         String[] names={"POWER SAVE","BALANCED","PERFORMANCE"};
@@ -143,15 +147,30 @@ public class MainActivity extends Activity {
         }).setNegativeButton("CANCEL",null).show();
     }
     private void graphics() {
-        String[] names={"SMOOTH / LOW","STANDARD / BALANCED","HIGH QUALITY"};
-        new AlertDialog.Builder(this).setTitle("Choose game graphics preset").setItems(names,(d,w)->{
-            String msg=w==0?"Use Smooth graphics, lower shadows and the highest stable frame-rate option available.":w==1?"Use Standard graphics and a stable frame-rate option.":"Use High graphics only if your phone remains cool and stable.";
-            note(names[w],msg+"\n\nApply these options inside Free Fire. SONU does not claim to force unsupported GPU settings.");
+        String[] editions={"Free Fire NORMAL","Free Fire MAX"};
+        new AlertDialog.Builder(this).setTitle("Choose game edition").setItems(editions,(d,edition)->{
+            String key=edition==0?"graphics_normal":"graphics_max";
+            String[] names={"SMOOTH / LOW","STANDARD / BALANCED","HIGH QUALITY"};
+            String saved=getPreferences(0).getString(key,"SMOOTH / LOW");
+            new AlertDialog.Builder(this).setTitle(edition+" • Saved preset: "+saved).setSingleChoiceItems(names,java.util.Arrays.asList(names).indexOf(saved),(dialog,w)->{
+                getPreferences(0).edit().putString(key,names[w]).apply(); dialog.dismiss();
+                String advice=w==0?"Use Smooth graphics and a stable FPS option; reduce extra effects where available.":w==1?"Use Standard graphics and reduce effects if frame drops occur.":"Use High graphics only when the phone stays cool and frame pacing remains stable.";
+                note("Preset saved for "+edition,names[w]+" saved separately. "+advice+" Apply it inside the game's own settings. SONU cannot force another app's GPU settings.");
+            }).setNegativeButton("CANCEL",null).show();
         }).show();
     }
     private void sensitivity() {
         String[] guns={"GENERAL / RED DOT","2X / 4X SCOPE","SNIPER / WOODPECKER","CUSTOM NOTES"};
-        new AlertDialog.Builder(this).setTitle("Manual sensitivity profiles").setItems(guns,(d,w)->note(guns[w],"Test small sensitivity changes in Training Ground and save your preferred values here in a future profile editor. SONU does not automate aiming or inject touch events.")).show();
+        String[] keys={"sens_general","sens_2x4x","sens_sniper","sens_custom"};
+        new AlertDialog.Builder(this).setTitle("Choose sensitivity profile").setItems(guns,(d,w)->{
+            android.widget.EditText input=new android.widget.EditText(this);
+            input.setMinLines(3); input.setGravity(Gravity.TOP); input.setHint("Enter your own sensitivity values / notes");
+            input.setText(getPreferences(0).getString(keys[w],""));
+            new AlertDialog.Builder(this).setTitle(guns[w]).setView(input)
+                .setPositiveButton("SAVE",(dialog,which)->{getPreferences(0).edit().putString(keys[w],input.getText().toString()).apply();Toast.makeText(this,"Sensitivity profile saved",Toast.LENGTH_SHORT).show();})
+                .setNeutralButton("VIEW ONLY",(dialog,which)->note(guns[w],input.getText().toString().isEmpty()?"No saved values yet.":input.getText().toString()))
+                .setNegativeButton("CANCEL",null).show();
+        }).show();
     }
     private void launchGame(String pkg) {
         PackageManager pm=getPackageManager(); Intent i=pm.getLaunchIntentForPackage(pkg);
