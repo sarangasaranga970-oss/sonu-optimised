@@ -141,29 +141,11 @@ public class MainActivity extends Activity {
         Button back=btn("BACK TO HOME"); root.addView(back,full()); back.setOnClickListener(v->home());
     }
     private void gameReadyCheck() {
-        ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);
-        ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
-        Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        int tp=b==null?-1:b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,-1);
-        float temp=tp<0?-1:tp/10f;
-        StatFs fs=new StatFs(Environment.getDataDirectory().getPath());
-        long free=fs.getAvailableBytes()/1073741824L;
-        StringBuilder report=new StringBuilder();
-        report.append("Profile: ").append(selected).append("\n");
-        report.append("Free RAM: ").append(mi.availMem/1048576).append(" MB / ").append(mi.totalMem/1048576).append(" MB\n");
-        report.append("Free storage: ").append(free).append(" GB\n");
-        report.append("Battery temperature: ").append(temp<0?"Not available":String.format(Locale.US,"%.1f°C",temp)).append("\n\n");
-        if(mi.lowMemory || mi.availMem<250L*1048576L) report.append("WARNING: Memory is low. Close unused apps before gaming.\n");
-        else report.append("RAM status: Android does not report critical memory pressure.\n");
-        if(temp>=45f) report.append("STOP: Phone is too hot. Stop gaming and let it cool naturally.\n");
-        else if(temp>=42f) report.append("CAUTION: Phone is warm. Consider a break.\n");
-        else if(temp>=0) report.append("Temperature status: within the app's caution range.\n");
-        if(free<2) report.append("Storage is low. Free some space using Android settings.\n");
-        else report.append("Storage status: at least 2 GB free.\n");
-        report.append("\nThis check does not change system settings or guarantee higher FPS.");
-        note("GAME READY CHECK",report.toString());
+        String report = GameOptimizationEngine.runChecks(this, selected);
+        note("SONU GAME OPTIMIZATION ENGINE", report);
     }
-\n    private void refreshStats() {
+
+    private void refreshStats() {
         if(device==null)return;
         device.setText(Build.MANUFACTURER+" "+Build.MODEL+"  •  Android "+Build.VERSION.RELEASE);
         ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);
