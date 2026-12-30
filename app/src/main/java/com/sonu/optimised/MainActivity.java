@@ -27,9 +27,9 @@ import android.widget.Toast;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private final int bg = Color.rgb(10, 8, 18);
-    private final int panel = Color.rgb(27, 20, 43);
-    private final int purple = Color.rgb(174, 92, 255);
+    private final int bg = Color.rgb(5, 8, 6);
+    private final int panel = Color.rgb(17, 25, 19);
+    private final int purple = Color.rgb(0, 255, 112);
     private LinearLayout root;
     private TextView ramValue, batteryValue, storageValue, deviceValue, shizukuValue, profileValue;
     private String selectedProfile = "Balanced";
@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
         b.setTextSize(11);
         b.setTextColor(Color.WHITE);
         b.setAllCaps(false);
-        b.setBackground(shape(Color.rgb(104, 48, 163), 14));
+        b.setBackground(shape(Color.rgb(0, 150, 66), 14));
         b.setPadding(10, 7, 10, 7);
         return b;
     }
