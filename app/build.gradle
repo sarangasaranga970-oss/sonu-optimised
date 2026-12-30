@@ -14,8 +14,9 @@ android {
         versionName '1.0'
     }
 
-    compileOptions {
+    buildFeatures {\n        buildConfig true\n    }\n\n    compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+\n\ndependencies {\n    implementation 'dev.rikka.shizuku:api:13.1.5'\n    implementation 'dev.rikka.shizuku:provider:13.1.5'\n}\n
