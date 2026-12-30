@@ -98,6 +98,8 @@ public class MainActivity extends Activity {
         battery=txt("Battery: --",12,MUTED,false); stats.addView(battery);
         storage=txt("Storage: --",12,MUTED,false); stats.addView(storage);
         health=txt("Device health: checking…",12,MUTED,false); stats.addView(health);
+        heading("SONU PAGES");
+        card("GAME SMOOTH","Dedicated game optimisation tools, readiness check and game profiles.","OPEN GAME SMOOTH",()->gameSmooth());
         heading("GAME OPTIMISATION");
         profile=txt("ACTIVE PROFILE: "+selected,13,Color.WHITE,true); root.addView(profile);
         card("Free Fire NORMAL","Graphics setup guidance and launch shortcut.","OPEN NORMAL FF",()->launchGame("com.dts.freefireth"));
@@ -120,7 +122,48 @@ public class MainActivity extends Activity {
         about.setOnClickListener(v->note("SONU OPTIMISED","Black + Neon Green edition. Built for Android device monitoring and safe Free Fire optimisation guidance."));
         refreshStats();
     }
-    private void refreshStats() {
+
+    private void gameSmooth() {
+        init("GAME SMOOTH • OPTIMISATION CENTER");
+        LinearLayout hero=column(); hero.setPadding(17,18,17,18);
+        hero.setBackground(shape(Color.rgb(10,35,21),20)); root.addView(hero,full());
+        hero.addView(txt("SONU GAME SMOOTH",22,Color.WHITE,true));
+        hero.addView(txt("Prepare your phone before playing. Checks are real; no fake boost is applied.",11,MUTED,false));
+        profile=txt("ACTIVE PROFILE: "+selected,13,Color.WHITE,true); root.addView(profile);
+        card("GAME READY CHECK","Check available RAM, battery temperature and free storage before launching a game.","RUN DEVICE CHECK",()->gameReadyCheck());
+        card("POTATO GRAPHICS PRESET","Choose game-specific low / balanced / high graphics guidance. Apply the selected settings inside Free Fire.","GRAPHICS SETTINGS",()->graphics());
+        card("GAME PERFORMANCE PROFILE","Save Power Save, Balanced or Performance as your preferred SONU profile.","SELECT PROFILE",()->profiles());
+        card("FREE FIRE NORMAL","Launch the standard Free Fire app if installed.","PLAY NORMAL",()->launchGame("com.dts.freefireth"));
+        card("FREE FIRE MAX","Launch Free Fire MAX if installed.","PLAY MAX",()->launchGame("com.dts.freefiremax"));
+        card("SENSITIVITY PROFILES","Save and review your own General, Red Dot, scope and Woodpecker sensitivity notes.","SENSITIVITY",()->sensitivity());
+        card("DISPLAY / REFRESH RATE","Open Android display settings to select a refresh rate supported by your device.","DISPLAY SETTINGS",()->openSettings(Settings.ACTION_DISPLAY_SETTINGS));
+        card("COOLING & THERMAL SAFETY","Check battery temperature and get advice if the phone is too hot.","CHECK TEMPERATURE",()->gameReadyCheck());
+        Button back=btn("BACK TO HOME"); root.addView(back,full()); back.setOnClickListener(v->home());
+    }
+    private void gameReadyCheck() {
+        ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
+        Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int tp=b==null?-1:b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,-1);
+        float temp=tp<0?-1:tp/10f;
+        StatFs fs=new StatFs(Environment.getDataDirectory().getPath());
+        long free=fs.getAvailableBytes()/1073741824L;
+        StringBuilder report=new StringBuilder();
+        report.append("Profile: ").append(selected).append("\n");
+        report.append("Free RAM: ").append(mi.availMem/1048576).append(" MB / ").append(mi.totalMem/1048576).append(" MB\n");
+        report.append("Free storage: ").append(free).append(" GB\n");
+        report.append("Battery temperature: ").append(temp<0?"Not available":String.format(Locale.US,"%.1f°C",temp)).append("\n\n");
+        if(mi.lowMemory || mi.availMem<250L*1048576L) report.append("WARNING: Memory is low. Close unused apps before gaming.\n");
+        else report.append("RAM status: Android does not report critical memory pressure.\n");
+        if(temp>=45f) report.append("STOP: Phone is too hot. Stop gaming and let it cool naturally.\n");
+        else if(temp>=42f) report.append("CAUTION: Phone is warm. Consider a break.\n");
+        else if(temp>=0) report.append("Temperature status: within the app's caution range.\n");
+        if(free<2) report.append("Storage is low. Free some space using Android settings.\n");
+        else report.append("Storage status: at least 2 GB free.\n");
+        report.append("\nThis check does not change system settings or guarantee higher FPS.");
+        note("GAME READY CHECK",report.toString());
+    }
+\n    private void refreshStats() {
         if(device==null)return;
         device.setText(Build.MANUFACTURER+" "+Build.MODEL+"  •  Android "+Build.VERSION.RELEASE);
         ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);
