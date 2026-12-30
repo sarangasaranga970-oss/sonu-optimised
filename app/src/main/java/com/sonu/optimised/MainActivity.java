@@ -1,21 +1,20 @@
 package com.sonu.optimised;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.Context;
-import android.content.BroadcastReceiver;
 import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.os.BatteryManager;
-import android.os.Bundle;
-import android.os.Build;
-import android.os.Environment;
-import android.os.StatFs;
-import android.app.ActivityManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.StatFs;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -27,223 +26,156 @@ import android.widget.Toast;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private final int bg = Color.rgb(5, 8, 6);
-    private final int panel = Color.rgb(17, 25, 19);
-    private final int purple = Color.rgb(0, 255, 112);
+    private static final int BG=Color.rgb(5,8,7), PANEL=Color.rgb(17,25,21),
+        GREEN=Color.rgb(0,255,112), MUTED=Color.rgb(174,190,180);
     private LinearLayout root;
-    private TextView ramValue, batteryValue, storageValue, deviceValue, shizukuValue, profileValue;
-    private String selectedProfile = "Balanced";
+    private TextView device, ram, battery, storage, profile;
+    private String selected="BALANCED";
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(bg);
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(0);
-        buildScreen();
+        selected=getPreferences(0).getString("profile","BALANCED");
+        home();
+    }
+
+    private GradientDrawable shape(int color,int radius) {
+        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(radius);
+        d.setStroke(1,Color.rgb(35,65,47)); return d;
+    }
+    private TextView txt(String s,int size,int color,boolean bold) {
+        TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
+        if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        t.setPadding(0,4,0,4); return t;
+    }
+    private LinearLayout column() {
+        LinearLayout l=new LinearLayout(this); l.setOrientation(1); return l;
+    }
+    private LinearLayout.LayoutParams full() {
+        return new LinearLayout.LayoutParams(-1,-2);
+    }
+    private void init(String subtitle) {
+        ScrollView sc=new ScrollView(this); sc.setFillViewport(true);
+        root=column(); root.setPadding(18,24,18,28); root.setBackgroundColor(BG);
+        sc.addView(root); setContentView(sc);
+        TextView brand=txt("SONU  /  OPTIMISED",17,GREEN,true); brand.setLetterSpacing(.12f); root.addView(brand);
+        root.addView(txt(subtitle,11,MUTED,true));
+        View gap=new View(this); root.addView(gap,new LinearLayout.LayoutParams(1,14));
+    }
+    private void heading(String s) {
+        TextView t=txt(s,13,GREEN,true); t.setPadding(2,14,0,9); root.addView(t);
+    }
+    private void card(String title,String desc,String action,Runnable run) {
+        LinearLayout c=column(); c.setPadding(15,13,15,13); c.setBackground(shape(PANEL,17));
+        LinearLayout.LayoutParams p=full(); p.setMargins(0,0,0,10); root.addView(c,p);
+        c.addView(txt(title,15,Color.WHITE,true));
+        TextView d=txt(desc,11,MUTED,false); d.setPadding(0,5,0,10); c.addView(d);
+        Button b=btn(action); c.addView(b,full()); b.setOnClickListener(v->run.run());
+    }
+    private Button btn(String s) {
+        Button b=new Button(this); b.setText(s); b.setTextSize(11); b.setTextColor(Color.BLACK);
+        b.setAllCaps(false); b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        b.setBackground(shape(GREEN,13)); b.setPadding(8,4,8,4); return b;
+    }
+    private void note(String title,String message) {
+        new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("OK",null).show();
+    }
+    private void home() {
+        init("GAMING PERFORMANCE • DEVICE CONTROL");
+        LinearLayout hero=column(); hero.setPadding(17,18,17,18); hero.setBackground(shape(Color.rgb(10,35,21),20));
+        root.addView(hero,full());
+        hero.addView(txt("YOUR DEVICE. YOUR CONTROL.",10,GREEN,true));
+        hero.addView(txt("GAME BOOST CENTER",23,Color.WHITE,true));
+        hero.addView(txt("Safe tools and game-side optimisation profiles",11,MUTED,false));
+        Button refresh=btn("REFRESH DEVICE STATUS"); hero.addView(refresh,full()); refresh.setOnClickListener(v->refreshStats());
+        heading("LIVE DEVICE STATUS");
+        LinearLayout stats=column(); stats.setPadding(15,12,15,12); stats.setBackground(shape(PANEL,17)); root.addView(stats,full());
+        device=txt("Device: loading…",13,Color.WHITE,true); stats.addView(device);
+        ram=txt("RAM: --",12,MUTED,false); stats.addView(ram);
+        battery=txt("Battery: --",12,MUTED,false); stats.addView(battery);
+        storage=txt("Storage: --",12,MUTED,false); stats.addView(storage);
+        heading("GAME OPTIMISATION");
+        profile=txt("ACTIVE PROFILE: "+selected,13,Color.WHITE,true); root.addView(profile);
+        card("Free Fire NORMAL","Graphics setup guidance and launch shortcut.","OPEN NORMAL FF",()->launchGame("com.dts.freefireth"));
+        card("Free Fire MAX","Separate setup guidance for the MAX edition.","OPEN FREE FIRE MAX",()->launchGame("com.dts.freefiremax"));
+        card("Graphics & FPS Presets","Smooth / Standard / High visual setup guidance. Actual FPS depends on phone and game support.","CHOOSE GRAPHICS PRESET",()->graphics());
+        card("Performance Profiles","Choose a usage profile. This selection does not secretly change Android system settings.","CHANGE PROFILE",()->profiles());
+        heading("TOOLS & MONITORING");
+        card("RAM & Device Monitor","View available RAM, battery temperature, storage and device details.","REFRESH MONITOR",()->{refreshStats();note("Device monitor","The values above are read from Android. In-game FPS requires supported system/game access.");});
+        card("Refresh Rate","Open Android display settings to select a refresh rate supported by your phone.","DISPLAY SETTINGS",()->openSettings(Settings.ACTION_DISPLAY_SETTINGS));
+        card("Storage & Cache","Open Android storage controls. SONU will not delete another app's data.","OPEN STORAGE",()->openSettings(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
+        card("Network & Latency","Open network controls. No fake ping value or unsupported DNS change is applied.","NETWORK SETTINGS",()->openSettings(Settings.ACTION_WIRELESS_SETTINGS));
+        heading("SHIZUKU & FLOATING TOOLS");
+        card("Shizuku Connection","Check whether Shizuku is installed. Advanced actions need a supported service and your approval.","SHIZUKU SETUP",()->openShizuku());
+        card("FPS / RAM Overlay Permission","Grant overlay permission if you want supported floating tools in a later compatible build.","OVERLAY ACCESS",()->overlay());
+        heading("SENSITIVITY & PERSONAL PROFILES");
+        card("Sensitivity Profiles","Keep manual sensitivity notes for your own in-game testing. No touch injection or auto-aim.","OPEN PROFILES",()->sensitivity());
+        card("Backup & Restore","No advanced system tuning is enabled until safe backup and rollback are implemented.","BACKUP INFORMATION",()->note("Backup & restore","This preview does not modify system settings or game files. Backup/rollback support is not active yet."));
+        heading("SONU NAVIGATION");
+        Button about=btn("ABOUT SONU OPTIMISED"); root.addView(about,full());
+        about.setOnClickListener(v->note("SONU OPTIMISED","Black + Neon Green edition. Built for Android device monitoring and safe Free Fire optimisation guidance."));
         refreshStats();
     }
-
-    private GradientDrawable shape(int color, int radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(radius);
-        return d;
-    }
-
-    private TextView text(String value, int size, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(value);
-        t.setTextSize(size);
-        t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        t.setPadding(0, 3, 0, 3);
-        return t;
-    }
-
-    private void buildScreen() {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(20, 28, 20, 28);
-        root.setBackgroundColor(bg);
-        scroll.addView(root);
-        setContentView(scroll);
-
-        TextView brand = text("SONU", 15, purple, true);
-        brand.setLetterSpacing(0.28f);
-        root.addView(brand);
-        TextView title = text("OPTIMISED", 30, Color.WHITE, true);
-        root.addView(title);
-        root.addView(text("DEVICE PERFORMANCE CENTER", 10, Color.LTGRAY, true));
-        gap(18);
-
-        LinearLayout stats = new LinearLayout(this);
-        stats.setOrientation(LinearLayout.VERTICAL);
-        stats.setPadding(16, 14, 16, 14);
-        stats.setBackground(shape(panel, 20));
-        root.addView(stats, matchWrap());
-        stats.addView(text("DEVICE STATUS", 12, purple, true));
-        deviceValue = text("Loading device…", 14, Color.WHITE, true);
-        stats.addView(deviceValue);
-        ramValue = text("RAM: --", 13, Color.LTGRAY, false); stats.addView(ramValue);
-        batteryValue = text("Battery: --", 13, Color.LTGRAY, false); stats.addView(batteryValue);
-        storageValue = text("Storage: --", 13, Color.LTGRAY, false); stats.addView(storageValue);
-        Button refresh = button("REFRESH DEVICE STATUS");
-        stats.addView(refresh, matchWrap());
-        refresh.setOnClickListener(v -> refreshStats());
-        gap(16);
-
-        section("GAME PERFORMANCE");
-        profileValue = text("Active profile: Balanced", 14, Color.WHITE, true);
-        root.addView(profileValue);
-        LinearLayout profiles = new LinearLayout(this);
-        profiles.setOrientation(LinearLayout.HORIZONTAL);
-        root.addView(profiles, matchWrap());
-        addProfile(profiles, "Power Save");
-        addProfile(profiles, "Balanced");
-        addProfile(profiles, "Performance");
-        addAction("Game FPS Monitor", "Open Android's app settings; real in-game FPS needs device/game support.", v ->
-            Toast.makeText(this, "FPS reading depends on Android and game support; no fake FPS value is shown.", Toast.LENGTH_LONG).show());
-        addAction("Graphics & GPU Presets", "Choose conservative game-side graphics settings. This app does not force unsupported GPU commands.", v ->
-            showInfo("Graphics preset", "Use the game's own graphics menu. Unsupported system overrides are not applied."));
-        addAction("Refresh-rate guidance", "Check the display settings available on this phone.", v ->
-            startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));
-        gap(12);
-
-        section("DEVICE TOOLS");
-        addAction("RAM & Memory Monitor", "Shows Android memory information for this device.", v -> refreshStats());
-        addAction("Storage & Cache", "Open Android storage settings. SONU does not delete other apps' data.", v ->
-            startActivity(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)));
-        addAction("Temperature & Battery", "Battery temperature is shown when Android exposes it.", v -> refreshStats());
-        addAction("Network Status", "Open network settings to review Wi-Fi and mobile data.", v ->
-            startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS)));
-        gap(12);
-
-        section("SHIZUKU & OVERLAYS");
-        shizukuValue = text(shizukuInstalled() ? "Shizuku app detected — service connection not yet configured." : "Shizuku app not detected.", 13, Color.LTGRAY, false);
-        root.addView(shizukuValue);
-        addAction("Shizuku Setup", "Install and start Shizuku, then grant access only to apps you trust.", v -> openShizuku());
-        addAction("Overlay Permission", "Permission is required before a floating monitor can be shown.", v -> {
-            if (Build.VERSION.SDK_INT >= 23) {
-                Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
-                startActivity(i);
-            }
-        });
-        gap(12);
-
-        section("SENSITIVITY & PROFILES");
-        addAction("Touch Calibration Guide", "Sensitivity values are suggestions only; adjust them inside the game.", v ->
-            showInfo("Touch calibration", "Change sensitivity gradually in the game training area. SONU does not inject touch events."));
-        addAction("Weapon / Sensitivity Profiles", "Profile import and export will be added after format validation.", v ->
-            showInfo("Profiles", "Profile manager is planned. No game files are modified in this starter build."));
-        addAction("Backup & Restore", "No system settings are changed by this starter build.", v ->
-            showInfo("Backup & restore", "Before any advanced tuning is enabled, settings backup and rollback will be implemented."));
-        gap(18);
-        TextView foot = text("SONU OPTIMISED • SAFE BUILD PREVIEW", 10, Color.GRAY, true);
-        foot.setGravity(Gravity.CENTER);
-        root.addView(foot);
-    }
-
-    private LinearLayout.LayoutParams matchWrap() {
-        return new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-    }
-
-    private void gap(int h) {
-        View v = new View(this);
-        root.addView(v, new LinearLayout.LayoutParams(1, h));
-    }
-
-    private void section(String name) {
-        TextView t = text(name, 13, purple, true);
-        t.setPadding(0, 8, 0, 10);
-        root.addView(t);
-    }
-
-    private Button button(String label) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setTextSize(11);
-        b.setTextColor(Color.WHITE);
-        b.setAllCaps(false);
-        b.setBackground(shape(Color.rgb(0, 150, 66), 14));
-        b.setPadding(10, 7, 10, 7);
-        return b;
-    }
-
-    private void addProfile(LinearLayout row, String name) {
-        Button b = button(name);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, 48, 1);
-        p.setMargins(3, 6, 3, 8);
-        row.addView(b, p);
-        b.setOnClickListener(v -> {
-            selectedProfile = name;
-            profileValue.setText("Selected profile: " + name + " (guide only)");
-            Toast.makeText(this, name + " profile selected. No hidden system changes applied.", Toast.LENGTH_SHORT).show();
-        });
-    }
-
-    private void addAction(String title, String description, View.OnClickListener click) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(15, 12, 15, 12);
-        card.setBackground(shape(panel, 16));
-        LinearLayout.LayoutParams cp = matchWrap();
-        cp.setMargins(0, 0, 0, 9);
-        root.addView(card, cp);
-        card.addView(text(title, 15, Color.WHITE, true));
-        TextView desc = text(description, 11, Color.LTGRAY, false);
-        desc.setPadding(0, 4, 0, 8);
-        card.addView(desc);
-        Button b = button("OPEN");
-        card.addView(b, matchWrap());
-        b.setOnClickListener(click);
-    }
-
     private void refreshStats() {
-        if (deviceValue == null) return;
-        deviceValue.setText(Build.MANUFACTURER + " " + Build.MODEL + " • Android " + Build.VERSION.RELEASE);
-        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-        ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-        am.getMemoryInfo(mi);
-        long total = mi.totalMem / (1024 * 1024);
-        long avail = mi.availMem / (1024 * 1024);
-        ramValue.setText(String.format(Locale.US, "RAM: %d MB available / %d MB total", avail, total));
-        Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        if (battery != null) {
-            int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-            int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-            int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
-            String s = "Battery: " + (level >= 0 ? (level * 100 / Math.max(scale, 1)) + "%" : "not available");
-            if (temp >= 0) s += String.format(Locale.US, " • %.1f°C", temp / 10f);
-            batteryValue.setText(s);
+        if(device==null)return;
+        device.setText(Build.MANUFACTURER+" "+Build.MODEL+"  •  Android "+Build.VERSION.RELEASE);
+        ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo(); am.getMemoryInfo(mi);
+        ram.setText(String.format(Locale.US,"RAM: %d MB free / %d MB total",mi.availMem/1048576,mi.totalMem/1048576));
+        Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if(b!=null){
+            int lv=b.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),sc=b.getIntExtra(BatteryManager.EXTRA_SCALE,100);
+            int tp=b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,-1);
+            String s="Battery: "+(lv<0?"N/A":(lv*100/Math.max(sc,1))+"%");
+            if(tp>=0)s+=String.format(Locale.US,"  •  %.1f°C",tp/10f); battery.setText(s);
         }
-        StatFs fs = new StatFs(Environment.getDataDirectory().getPath());
-        long free = fs.getAvailableBytes() / (1024 * 1024 * 1024);
-        long all = fs.getTotalBytes() / (1024 * 1024 * 1024);
-        storageValue.setText("Storage: " + free + " GB free / " + all + " GB total");
+        StatFs fs=new StatFs(Environment.getDataDirectory().getPath());
+        storage.setText("Storage: "+(fs.getAvailableBytes()/1073741824)+" GB free / "+(fs.getTotalBytes()/1073741824)+" GB total");
     }
-
+    private void profiles() {
+        String[] names={"POWER SAVE","BALANCED","PERFORMANCE"};
+        new AlertDialog.Builder(this).setTitle("Select performance profile").setSingleChoiceItems(names,java.util.Arrays.asList(names).indexOf(selected), (d,w)->{
+            selected=names[w]; getPreferences(0).edit().putString("profile",selected).apply();
+            profile.setText("ACTIVE PROFILE: "+selected); d.dismiss();
+            Toast.makeText(this,selected+" saved",Toast.LENGTH_SHORT).show();
+        }).setNegativeButton("CANCEL",null).show();
+    }
+    private void graphics() {
+        String[] names={"SMOOTH / LOW","STANDARD / BALANCED","HIGH QUALITY"};
+        new AlertDialog.Builder(this).setTitle("Choose game graphics preset").setItems(names,(d,w)->{
+            String msg=w==0?"Use Smooth graphics, lower shadows and the highest stable frame-rate option available.":w==1?"Use Standard graphics and a stable frame-rate option.":"Use High graphics only if your phone remains cool and stable.";
+            note(names[w],msg+"\n\nApply these options inside Free Fire. SONU does not claim to force unsupported GPU settings.");
+        }).show();
+    }
+    private void sensitivity() {
+        String[] guns={"GENERAL / RED DOT","2X / 4X SCOPE","SNIPER / WOODPECKER","CUSTOM NOTES"};
+        new AlertDialog.Builder(this).setTitle("Manual sensitivity profiles").setItems(guns,(d,w)->note(guns[w],"Test small sensitivity changes in Training Ground and save your preferred values here in a future profile editor. SONU does not automate aiming or inject touch events.")).show();
+    }
+    private void launchGame(String pkg) {
+        PackageManager pm=getPackageManager(); Intent i=pm.getLaunchIntentForPackage(pkg);
+        if(i!=null)startActivity(i); else note("Game not found","This Free Fire edition is not installed on this device.");
+    }
+    private void openSettings(String action) {
+        try{startActivity(new Intent(action));}catch(Exception e){note("Not supported","This settings page is unavailable on this Android version.");}
+    }
     private boolean shizukuInstalled() {
-        try { getPackageManager().getPackageInfo("moe.shizuku.privileged.api", 0); return true; }
-        catch (PackageManager.NameNotFoundException e) { return false; }
+        try{getPackageManager().getPackageInfo("moe.shizuku.privileged.api",0);return true;}
+        catch(Exception e){return false;}
     }
-
     private void openShizuku() {
-        Intent i = getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
-        if (i != null) startActivity(i);
-        else {
-            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/"))); }
-            catch (Exception ignored) { Toast.makeText(this, "Open Shizuku website in your browser.", Toast.LENGTH_SHORT).show(); }
+        if(shizukuInstalled()){
+            Intent i=getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
+            if(i!=null){startActivity(i);return;}
         }
+        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/")));}
+        catch(Exception e){note("Shizuku","Install Shizuku from its official website, then start its service and review permissions.");}
     }
-
-    private void showInfo(String title, String message) {
-        new android.app.AlertDialog.Builder(this).setTitle(title).setMessage(message)
-            .setPositiveButton("OK", null).show();
+    private void overlay() {
+        if(Build.VERSION.SDK_INT>=23){
+            try{startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));}
+            catch(Exception e){note("Overlay","Overlay settings are not available on this device.");}
+        } else note("Overlay","This Android version does not require the Android 6+ overlay permission screen.");
     }
-
-    @Override protected void onResume() { super.onResume(); refreshStats(); }
 }
-
-// SONU OPTIMISED safe preview build: graphics and sensitivity guidance only.
