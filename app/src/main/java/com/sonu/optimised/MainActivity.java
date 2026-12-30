@@ -245,3 +245,5 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); refreshStats(); }
 }
+
+// SONU OPTIMISED safe preview build: graphics and sensitivity guidance only.
